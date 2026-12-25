@@ -665,6 +665,7 @@ function App() {
 
         <SiteHeader hasContacts={contacts.length > 0} scrolled={scrolled} />
 
+<<<<<<< HEAD
         <main>
           <Hero
             next={nextUp}
@@ -672,6 +673,20 @@ function App() {
             contactsCount={contacts.length}
             weekCount={weekItems.length}
           />
+=======
+            <nav aria-label="Page sections" className="nav">
+              {contacts.length > 0 && (
+                <>
+                  <a className="nav-pill" href="#calendar">
+                    Calendar
+                  </a>
+                  <a className="nav-pill" href="#birthdays">
+                    Birthdays
+                  </a>
+                </>
+              )}
+            </nav>
+>>>>>>> 53214eea2f6926579621d2f2f686a44b64cc40a6
 
           <div className="page">
             {parseError && (
