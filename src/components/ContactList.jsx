@@ -1,7 +1,6 @@
-import { BalloonCluster, CakeDoodle } from './Doodles';
+import { CalendarHeart, Cake } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
 import { getTurnInfo } from '../utils/birthdays';
-
-const TILTS = [-2, 1.7, -1.2, 2.1, -1.6, 1.1];
 
 const formatBirthDate = (date) =>
   date.toLocaleDateString('en-US', {
@@ -18,14 +17,12 @@ const formatDay = (date) =>
 
 const ContactList = ({ contacts, selectedDate }) => {
   return (
-    <div className="w-full">
+    <div>
       {selectedDate && (
         <div className="section-head">
-          <h2 className="section-title section-title--pink">
-            Birthdays on {formatDay(selectedDate)}
-          </h2>
+          <h2 className="section-title">Birthdays on {formatDay(selectedDate)}</h2>
           {contacts.length > 0 && (
-            <span className="chip chip--yellow">
+            <span className="section-meta">
               {contacts.length} {contacts.length === 1 ? 'birthday' : 'birthdays'}
             </span>
           )}
@@ -34,17 +31,15 @@ const ContactList = ({ contacts, selectedDate }) => {
 
       {contacts.length === 0 && selectedDate ? (
         <div className="empty">
-          <BalloonCluster className="empty__art" />
+          <span className="empty__icon">
+            <CalendarHeart aria-hidden="true" />
+          </span>
           <h3 className="empty__title">No birthdays on this day</h3>
-          <p className="empty__text">
-            Pick another date to see who&apos;s celebrating.
-          </p>
-          <a href="#calendar" className="btn btn--primary">
-            Pick a date
-          </a>
+          <p className="empty__text">Pick another date to see who is celebrating.</p>
+          <Button label="Pick a date" href="#calendar" className="btn btn--primary btn--sm" />
         </div>
       ) : contacts.length > 0 ? (
-        <ul className="ticket-grid">
+        <ul className="bcard-grid">
           {contacts.map((contact, index) => {
             const { daysLeft, isToday, age } = getTurnInfo(contact.birthDate);
             const tone = isToday
@@ -54,57 +49,32 @@ const ContactList = ({ contacts, selectedDate }) => {
                 : daysLeft <= 30
                   ? 'month'
                   : 'later';
-            const band = isToday
-              ? 'checks'
-              : daysLeft <= 7
-                ? 'stripes'
-                : daysLeft <= 30
-                  ? 'dots'
-                  : 'checks';
             const badgeLabel = isToday
               ? 'Today'
               : daysLeft === 1
                 ? 'Tomorrow'
                 : `In ${daysLeft} days`;
-            const note = isToday ? 'cake time!' : daysLeft === 1 ? 'tomorrow!' : null;
 
             return (
-              <li
-                key={`${contact.name}-${index}`}
-                className={`ticket ticket--${tone}`}
-                style={{
-                  '--tilt': `${TILTS[index % TILTS.length]}deg`,
-                  '--delay': `${Math.min(index, 12) * 30}ms`,
-                }}
-              >
-                <div className={`ticket__band band--${band}`} aria-hidden="true" />
+              <li key={`${contact.name}-${index}`} className={`bcard bcard--${tone}`}>
+                <div>
+                  <h3 className="bcard__name">{contact.name}</h3>
+                  <p className="bcard__date">{formatBirthDate(contact.birthDate)}</p>
+                </div>
 
-                <div className="ticket__plate">
-                  <div className="ticket__top">
-                    <h3 className="ticket__name">{contact.name}</h3>
-                    {note && (
-                      <span className="ticket__note" aria-hidden="true">
-                        {note}
+                <div className="bcard__meta">
+                  <span className="days-pill">{badgeLabel}</span>
+
+                  {age !== null && (
+                    <span className="age-badge" role="img" aria-label={`Turns ${age}`}>
+                      <span className="age-badge__label" aria-hidden="true">
+                        turns
                       </span>
-                    )}
-                  </div>
-
-                  <p className="ticket__date">{formatBirthDate(contact.birthDate)}</p>
-
-                  <div className="ticket__meta">
-                    <span className="days-pill">{badgeLabel}</span>
-
-                    {age !== null && (
-                      <span className="age-badge" role="img" aria-label={`Turns ${age}`}>
-                        <span className="age-badge__label" aria-hidden="true">
-                          turns
-                        </span>
-                        <span className="age-badge__num" aria-hidden="true">
-                          {age}
-                        </span>
+                      <span className="age-badge__num" aria-hidden="true">
+                        {age}
                       </span>
-                    )}
-                  </div>
+                    </span>
+                  )}
                 </div>
               </li>
             );
@@ -114,10 +84,12 @@ const ContactList = ({ contacts, selectedDate }) => {
 
       {!selectedDate && (
         <div className="empty">
-          <CakeDoodle className="empty__art" />
+          <span className="empty__icon">
+            <Cake aria-hidden="true" />
+          </span>
           <h3 className="empty__title">Pick a date</h3>
           <p className="empty__text">
-            Choose a day in the calendar to see who&apos;s celebrating.
+            Choose a day in the calendar to see who is celebrating.
           </p>
         </div>
       )}

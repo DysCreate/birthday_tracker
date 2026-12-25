@@ -1,11 +1,26 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import * as XLSX from 'xlsx';
+import {
+  motion,
+  useScroll,
+  useTransform,
+  useReducedMotion,
+  useMotionValue,
+  useMotionValueEvent,
+  useSpring,
+} from 'framer-motion';
+import { Button } from '@astryxdesign/core/Button';
+import { Riffle } from '@lucasmarkes/hairline/react';
+
+const MotionSpan = motion.span;
+const MotionSvg = motion.svg;
 import FileUpload from './components/FileUpload';
 import DatePicker from './components/DatePicker';
 import ContactList from './components/ContactList';
+import Reveal from './components/Reveal';
 import { getTurnInfo } from './utils/birthdays';
-import { Bell, BellOff, BellRing, Check, Plus, Sparkle, X } from 'lucide-react';
-import { BalloonCluster, CakeDoodle, CakeSliceArt, SquiggleArt, StarArt } from './components/Doodles';
+import { Bell, BellOff, BellRing, Cake, Check, Info, Plus, X } from 'lucide-react';
+import { CakeDoodle } from './components/Doodles';
 import {
   scheduleAllBirthdayNotifications,
   cancelAllNotifications,
@@ -24,21 +39,12 @@ const HOW_TO_STEPS = [
 ];
 
 const CONFETTI_COLORS = [
+  'var(--blue)',
   'var(--pink)',
-  'var(--yellow)',
-  'var(--green)',
-  'var(--grape)',
-  'var(--cream)',
-  'var(--red)',
+  'var(--pink-bright)',
+  'var(--on-blue)',
+  'var(--blue-soft)',
 ];
-
-/* 12–16 point star for the age badge. */
-const starPoints = (points = 16, outer = 48, inner = 37) =>
-  Array.from({ length: points * 2 }, (_, i) => {
-    const radius = i % 2 === 0 ? outer : inner;
-    const angle = (Math.PI / points) * i - Math.PI / 2;
-    return `${(50 + radius * Math.cos(angle)).toFixed(2)},${(50 + radius * Math.sin(angle)).toFixed(2)}`;
-  }).join(' ');
 
 /* Deterministic scatter so re-renders never reshuffle the confetti mid-burst. */
 const seeded = (index, salt) => {
@@ -85,69 +91,261 @@ function Marquee({ items }) {
   );
 }
 
-function NextUpPoster({ next, todayCount }) {
-  const tone = next.isToday || next.daysLeft <= 7 ? 'soon' : 'later';
-  const dateLabel = next.next.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
+function SiteHeader({ hasContacts, scrolled }) {
+  return (
+    <header className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
+      <div className="header-inner">
+        <a href="#top" className="brand">
+          <span className="brand__mark">
+            <CakeDoodle className="brand__icon" />
+          </span>
+          <span className="brand__name">Birthday Tracker</span>
+        </a>
+
+        <nav aria-label="Page sections" className="nav">
+          <a className="nav-link" href="#upload">
+            Upload
+          </a>
+          {hasContacts ? (
+            <>
+              <a className="nav-link" href="#calendar">
+                Calendar
+              </a>
+              <a className="nav-link" href="#birthdays">
+                Birthdays
+              </a>
+            </>
+          ) : (
+            <a className="nav-link" href="#how-it-works">
+              How it works
+            </a>
+          )}
+        </nav>
+
+        <a href="#upload" className="header-cta" aria-label="Add birthdays">
+          <span className="header-cta__text">Add birthdays</span>
+          <Plus className="header-cta__icon" aria-hidden="true" />
+        </a>
+      </div>
+    </header>
+  );
+}
+
+function Hero({ next, todayCount, contactsCount, weekCount }) {
+  const heroRef = useRef(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
   });
+
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const smoothX = useSpring(pointerX, { stiffness: 110, damping: 18, mass: 0.6 });
+  const smoothY = useSpring(pointerY, { stiffness: 110, damping: 18, mass: 0.6 });
+
+  const handlePointerMove = (event) => {
+    if (reduce || event.pointerType !== 'mouse' || !heroRef.current) return;
+    const rect = heroRef.current.getBoundingClientRect();
+    pointerX.set((event.clientX - rect.left) / rect.width - 0.5);
+    pointerY.set((event.clientY - rect.top) / rect.height - 0.5);
+  };
+
+  const handlePointerLeave = () => {
+    pointerX.set(0);
+    pointerY.set(0);
+  };
+
+  const cloudAScroll = useTransform(scrollYProgress, [0, 1], [0, 40]);
+  const cloudBScroll = useTransform(scrollYProgress, [0, 1], [0, -20]);
+  const sunScrollY = useTransform(scrollYProgress, [0, 1], [0, 130]);
+
+  const sunX = useTransform(smoothX, [-0.5, 0.5], [-20, 20]);
+  const sunPointerY = useTransform(smoothY, [-0.5, 0.5], [-14, 14]);
+  const sunY = useTransform([sunScrollY, sunPointerY], ([scroll, pointer]) => scroll + pointer);
+
+  const cloudAX = useTransform([cloudAScroll, smoothX], ([scroll, pointer]) => scroll - pointer * 36);
+  const cloudAY = useTransform(smoothY, [-0.5, 0.5], [14, -14]);
+  const cloudBX = useTransform([cloudBScroll, smoothX], ([scroll, pointer]) => scroll + pointer * 48);
+  const cloudBY = useTransform(smoothY, [-0.5, 0.5], [-18, 18]);
+
+  const waveBackY = useTransform(scrollYProgress, [0, 1], ['0%', '-10%']);
+  const waveBackX = useTransform(scrollYProgress, [0, 1], ['0%', '-3%']);
+  const waveFrontY = useTransform(scrollYProgress, [0, 1], ['0%', '-26%']);
+  const waveFrontX = useTransform(scrollYProgress, [0, 1], ['0%', '4%']);
+  const copyY = useTransform(scrollYProgress, [0, 1], ['0%', '16%']);
+  const figureY = useTransform(scrollYProgress, [0, 1], ['0%', '-6%']);
+
+  const dateLabel = next
+    ? next.next.toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+      })
+    : '';
 
   return (
     <section
-      className={`hero hero--${next.isToday ? 'today' : tone}`}
-      aria-labelledby="next-up-name"
+      ref={heroRef}
+      className="hero"
+      aria-labelledby={next ? 'next-up-name' : 'hero-title'}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
     >
-      <div className="hero__strip" aria-hidden="true" />
+      <div className="hero__scene" aria-hidden="true">
+        <MotionSpan
+          className="hero__sun"
+          style={{ x: reduce ? 0 : sunX, y: reduce ? 0 : sunY }}
+        />
 
-      {next.age !== null && (
-        <div className="hero__badge">
-          <span
-            className="starburst"
-            role="img"
-            aria-label={`Turns ${next.age} on their next birthday`}
+        <MotionSvg
+          className="hero__cloud hero__cloud--a"
+          style={{ x: reduce ? 0 : cloudAX, y: reduce ? 0 : cloudAY }}
+          viewBox="0 0 170 64"
+          focusable="false"
+        >
+          <path d="M28 56C12 56 2 46 2 34c0-11 8-19 20-21C27 5 42 0 55 0c16 0 29 8 35 20 5-3 11-5 18-5 15 0 27 9 31 22 8 1 14 6 14 12 0 4-4 7-10 7H28z" />
+        </MotionSvg>
+
+        <MotionSvg
+          className="hero__cloud hero__cloud--b"
+          style={{ x: reduce ? 0 : cloudBX, y: reduce ? 0 : cloudBY }}
+          viewBox="0 0 170 64"
+          focusable="false"
+        >
+          <path d="M28 56C12 56 2 46 2 34c0-11 8-19 20-21C27 5 42 0 55 0c16 0 29 8 35 20 5-3 11-5 18-5 15 0 27 9 31 22 8 1 14 6 14 12 0 4-4 7-10 7H28z" />
+        </MotionSvg>
+
+        <div className="hero__waves">
+          <MotionSvg
+            style={{
+              y: reduce ? 0 : waveBackY,
+              x: reduce ? 0 : waveBackX,
+            }}
+            viewBox="0 0 1440 160"
+            preserveAspectRatio="none"
+            focusable="false"
           >
-            <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-              <polygon points={starPoints(16, 48, 37)} />
-            </svg>
-            <span className="starburst__num" aria-hidden="true">
-              {next.age}
-            </span>
-          </span>
-          <span className="marker-note" aria-hidden="true">
-            turns {next.age}!
-          </span>
+            <path
+              className="hero__wave-back"
+              d="M0 72 C120 24 240 24 360 64 C480 104 600 112 720 72 C840 32 960 24 1080 56 C1200 88 1320 104 1440 64 V160 H0 Z"
+            />
+            <path
+              className="hero__wave-line"
+              d="M0 72 C120 24 240 24 360 64 C480 104 600 112 720 72 C840 32 960 24 1080 56 C1200 88 1320 104 1440 64"
+            />
+          </MotionSvg>
+
+          <MotionSvg
+            style={{
+              y: reduce ? 0 : waveFrontY,
+              x: reduce ? 0 : waveFrontX,
+            }}
+            viewBox="0 0 1440 160"
+            preserveAspectRatio="none"
+            focusable="false"
+          >
+            <path
+              className="hero__wave-front"
+              d="M0 104 C140 64 280 56 420 88 C560 120 700 136 840 104 C980 72 1120 48 1260 72 C1340 86 1400 92 1440 88 V160 H0 Z"
+            />
+          </MotionSvg>
         </div>
-      )}
+      </div>
 
       <div className="hero__inner">
-        <BalloonCluster className="hero__art" />
+        <motion.div
+          className="hero__copy"
+          style={{ y: reduce ? 0 : copyY }}
+        >
+          {next ? (
+            <>
+              <h2 className="hero__name" id="next-up-name">
+                {next.name}
+              </h2>
+              <p className="hero__date">
+                {next.isToday ? 'Celebrating today' : `Next up on ${dateLabel}`}
+              </p>
 
-        <div className="hero__copy">
-          <p className="hero__kicker">Next up</p>
-          <h2 className="hero__name" id="next-up-name">
-            {next.name}
-          </h2>
+              {next.isToday ? (
+                <p className="hero__countdown hero__countdown--today">Today</p>
+              ) : (
+                <p className="hero__countdown">
+                  <span className="hero__numeral">{next.daysLeft}</span>
+                  <span className="hero__unit">
+                    {next.daysLeft === 1 ? 'day to go' : 'days to go'}
+                  </span>
+                </p>
+              )}
 
-          {next.isToday ? (
-            <p className="hero__countdown">Today!</p>
+              {next.age !== null && <p className="hero__turns">Turns {next.age}</p>}
+
+              <div className="hero__actions">
+                <Button
+                  label="Pick a date"
+                  href="#calendar"
+                  className="btn btn--light"
+                />
+              </div>
+
+              <ul className="hero__facts">
+                <li>
+                  <strong>{contactsCount}</strong> birthdays saved
+                </li>
+                <li>
+                  <strong>{weekCount}</strong> in the next 7 days
+                </li>
+                {todayCount > 0 && (
+                  <li>
+                    <strong>{todayCount}</strong> today
+                  </li>
+                )}
+              </ul>
+            </>
           ) : (
-            <p className="hero__countdown">
-              <span className="hero__numeral">{next.daysLeft}</span>
-              <span className="hero__unit">{next.daysLeft === 1 ? 'day' : 'days'}</span>
-            </p>
+            <>
+              <h2 className="hero__title" id="hero-title">
+                Never miss a big day.
+              </h2>
+              <p className="hero__lead">
+                Add a spreadsheet of names and birthdays and every one lands on the
+                calendar.
+              </p>
+
+              <div className="hero__actions">
+                <Button
+                  label="Add birthdays"
+                  href="#upload"
+                  className="btn btn--light"
+                />
+                <Button
+                  label="See how it works"
+                  href="#how-it-works"
+                  className="btn btn--ghost"
+                />
+              </div>
+
+              <ul className="hero__facts">
+                <li>Excel and CSV upload</li>
+                <li>Calendar view</li>
+                <li>Reminders on mobile</li>
+              </ul>
+            </>
           )}
+        </motion.div>
 
-          <p className="hero__date">{dateLabel}</p>
-
-          {next.isToday && todayCount > 1 && (
-            <p className="hero__more">{todayCount} birthdays today</p>
-          )}
-
-          <a href="#calendar" className="btn btn--primary">
-            Pick a date
-          </a>
-        </div>
+        <motion.div
+          className="hero__figure"
+          style={{ y: reduce ? 0 : figureY }}
+        >
+          <Riffle
+            className="hero__figure-art"
+            theme="dark"
+            intensity={0.55}
+            label="A tray of birthday cards. Move over a card to pull it out, or use the arrow keys."
+          />
+          <p className="hero__figure-note">Move over a card to pull it out</p>
+        </motion.div>
       </div>
     </section>
   );
@@ -181,8 +379,15 @@ function App() {
   const [showNotificationBanner, setShowNotificationBanner] = useState(false);
   const [parseError, setParseError] = useState(null);
   const [confettiOn, setConfettiOn] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const datePickerRef = useRef(null);
-  const driftRef = useRef(null);
+  const shouldScrollRef = useRef(false);
+
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, 'change', (latest) => {
+    const nextScrolled = latest > 28;
+    setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+  });
 
   const turned = useMemo(
     () => contacts.map((contact) => ({ ...contact, ...getTurnInfo(contact.birthDate) })),
@@ -225,18 +430,21 @@ function App() {
 
   useEffect(() => {
     if (isNative()) {
-      checkNotificationPermission().then(granted => {
+      checkNotificationPermission().then((granted) => {
         setNotificationsEnabled(granted);
       });
     }
   }, []);
 
   useEffect(() => {
-    if (contacts.length > 0 && datePickerRef.current) {
-      setTimeout(() => {
-        datePickerRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 300);
-    }
+    if (!shouldScrollRef.current || contacts.length === 0 || !datePickerRef.current) return;
+    shouldScrollRef.current = false;
+
+    const timer = setTimeout(() => {
+      datePickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 300);
+
+    return () => clearTimeout(timer);
   }, [contacts]);
 
   useEffect(() => {
@@ -250,26 +458,6 @@ function App() {
       clearTimeout(stop);
     };
   }, [hasToday]);
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    let frame = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const offset = Math.min(window.scrollY * 0.06, 24);
-        driftRef.current?.style.setProperty('--parallax', `${offset}px`);
-      });
-    };
-
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
 
   const parseDate = (dateValue) => {
     if (!dateValue) return null;
@@ -368,7 +556,7 @@ function App() {
           if (name.length > 200) {
             name = name.substring(0, 200);
           }
-          return name.split('').filter(c => {
+          return name.split('').filter((c) => {
             const code = c.charCodeAt(0);
             return code >= 0x20 || code === 0x09 || code === 0x0A || code === 0x0D;
           }).join('');
@@ -395,10 +583,10 @@ function App() {
 
             return {
               name: name,
-              birthDate: birthDate
+              birthDate: birthDate,
             };
           })
-          .filter(contact => contact !== null);
+          .filter((contact) => contact !== null);
 
         if (parsedContacts.length === 0) {
           setParseError('No valid contacts found. Make sure your file has two columns: "Name" and "BirthDate" (DD-MM-YYYY format).');
@@ -406,6 +594,7 @@ function App() {
         }
 
         setParseError(null);
+        shouldScrollRef.current = true;
         setContacts(parsedContacts);
 
         saveContactsToStorage(parsedContacts);
@@ -413,7 +602,7 @@ function App() {
         const today = new Date();
         setSelectedDate(today);
 
-        const todayBirthdays = parsedContacts.filter(contact => {
+        const todayBirthdays = parsedContacts.filter((contact) => {
           return contact.birthDate.getMonth() === today.getMonth() &&
                  contact.birthDate.getDate() === today.getDate();
         });
@@ -441,7 +630,7 @@ function App() {
   const handleDateSelect = (date) => {
     setSelectedDate(date);
 
-    const filtered = contacts.filter(contact => {
+    const filtered = contacts.filter((contact) => {
       return contact.birthDate.getMonth() === date.getMonth() &&
              contact.birthDate.getDate() === date.getDate();
     });
@@ -472,192 +661,154 @@ function App() {
       )}
 
       <div className="app-shell" id="top">
-        <div className="backdrop" aria-hidden="true">
-          <div className="backdrop__drift" ref={driftRef}>
-            <BalloonCluster className="bg-shape bg-shape--balloons" />
-            <StarArt className="bg-shape bg-shape--star" />
-            <CakeSliceArt className="bg-shape bg-shape--cake" />
-            <SquiggleArt className="bg-shape bg-shape--squiggle" />
-            <span className="bg-shape bg-shape--dot bg-shape--dot-a" />
-            <span className="bg-shape bg-shape--dot bg-shape--dot-b" />
-            <span className="bg-shape bg-shape--dot bg-shape--dot-c" />
-          </div>
-        </div>
-
         <Marquee items={weekItems} />
 
-        <header className="site-header">
-          <div className="header-inner">
-            <a href="#top" className="brand">
-              <span className="brand__sticker">
-                <CakeDoodle className="h-7 w-7" />
-              </span>
-              <span className="brand__slab">Birthday Tracker</span>
-            </a>
+        <SiteHeader hasContacts={contacts.length > 0} scrolled={scrolled} />
 
-            <nav aria-label="Page sections" className="nav">
-              <a className="nav-pill" href="#upload">
-                Upload
-              </a>
-              {contacts.length > 0 && (
-                <>
-                  <a className="nav-pill" href="#calendar">
-                    Calendar
-                  </a>
-                  <a className="nav-pill" href="#birthdays">
-                    Birthdays
-                  </a>
-                </>
-              )}
-            </nav>
+        <main>
+          <Hero
+            next={nextUp}
+            todayCount={todayCount}
+            contactsCount={contacts.length}
+            weekCount={weekItems.length}
+          />
 
-            <a href="#upload" className="btn btn--primary btn--sm" aria-label="Add birthdays">
-              <span className="hidden sm:inline">Add birthdays</span>
-              <Plus className="h-5 w-5 sm:hidden" aria-hidden="true" />
-            </a>
-          </div>
-        </header>
-
-        <main className="page">
-          <h1 className="sr-only">Birthday Tracker</h1>
-
-          {nextUp ? (
-            <NextUpPoster next={nextUp} todayCount={todayCount} />
-          ) : (
-            <section className="intro">
-              <h2 className="intro__title">Never Miss a Big Day.</h2>
-              <div className="intro__underline" aria-hidden="true" />
-              <p className="intro__text">
-                Add a spreadsheet of names and birthdays, and every one lands on the
-                calendar, ready to celebrate.
-              </p>
-            </section>
-          )}
-
-          {parseError && (
-            <div className="alert" role="alert">
-              <span className="alert__icon" aria-hidden="true">
-                !
-              </span>
-              <p className="alert__text">{parseError}</p>
-              <button
-                type="button"
-                aria-label="Dismiss error message"
-                onClick={() => setParseError(null)}
-                className="btn btn--icon btn--sm"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-
-          <section id="upload" className="section">
-            <div className="section-head">
-              <h2 className="section-title">Your birthday list</h2>
-              {contacts.length > 0 ? (
-                <span className="chip chip--yellow">
-                  {contacts.length} {contacts.length === 1 ? 'birthday' : 'birthdays'} saved
+          <div className="page">
+            {parseError && (
+              <div className="alert" role="alert">
+                <span className="alert__icon" aria-hidden="true">
+                  !
                 </span>
-              ) : (
-                <span className="chip chip--pink">Start here</span>
-              )}
-            </div>
+                <p className="alert__text">{parseError}</p>
+                <button
+                  type="button"
+                  aria-label="Dismiss error message"
+                  onClick={() => setParseError(null)}
+                  className="icon-btn"
+                >
+                  <X aria-hidden="true" />
+                </button>
+              </div>
+            )}
 
-            <FileUpload onFileUpload={handleFileUpload} />
-          </section>
+            <Reveal as="section" id="upload" className="section">
+              <div className="section-head">
+                <h2 className="section-title">Your birthday list</h2>
+                <span className="section-meta">
+                  {contacts.length > 0
+                    ? `${contacts.length} ${contacts.length === 1 ? 'birthday' : 'birthdays'} saved`
+                    : 'Start here'}
+                </span>
+              </div>
 
-          {contacts.length > 0 && (
-            <>
-              <section id="reminders" className="section" aria-label="Birthday reminders">
-                <div className="plate">
-                  <div className="plate__band" aria-hidden="true" />
-                  <div className="plate__body">
+              <FileUpload onFileUpload={handleFileUpload} />
+            </Reveal>
+
+            {contacts.length > 0 && (
+              <>
+                <Reveal
+                  as="section"
+                  id="reminders"
+                  className="section"
+                  aria-label="Birthday reminders"
+                >
+                  <div className="panel">
                     <div className="reminder__row">
                       <div className="reminder__identity">
                         <span className={`reminder__icon${notificationsEnabled ? ' is-on' : ''}`}>
                           {notificationsEnabled ? (
-                            <BellRing className="h-7 w-7" aria-hidden="true" />
+                            <BellRing aria-hidden="true" />
                           ) : (
-                            <Bell className="h-6 w-6" aria-hidden="true" />
+                            <Bell aria-hidden="true" />
                           )}
                         </span>
 
-                        <div className="min-w-0">
+                        <div>
                           <h2 className="reminder__title">Birthday reminders</h2>
                           <p className="reminder__text">
                             {notificationsEnabled
-                              ? 'You will receive notifications 1 day before each birthday'
-                              : 'Get notified 1 day before upcoming birthdays'}
+                              ? 'You get a notification one day before each birthday'
+                              : 'Get a notification one day before each birthday'}
                           </p>
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={notificationsEnabled ? handleDisableNotifications : handleEnableNotifications}
-                        disabled={!isNative()}
+                      <Button
+                        label={notificationsEnabled ? 'Disable reminders' : 'Enable reminders'}
+                        onClick={
+                          notificationsEnabled
+                            ? handleDisableNotifications
+                            : handleEnableNotifications
+                        }
+                        isDisabled={!isNative()}
                         aria-pressed={notificationsEnabled}
-                        className={`btn${notificationsEnabled ? '' : ' btn--primary'}`}
-                      >
-                        {notificationsEnabled ? 'Disable reminders' : 'Enable reminders'}
-                      </button>
+                        className={`btn ${
+                          notificationsEnabled ? 'btn--outline' : 'btn--primary'
+                        }`}
+                      />
                     </div>
 
                     {!isNative() && (
                       <div className="reminder__note">
-                        <Sparkle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                        <p className="m-0">
+                        <Info className="reminder__note-icon" aria-hidden="true" />
+                        <p>
                           Reminders are not available in the web version yet. The mobile app
                           notifies you a day before each birthday.
                         </p>
                       </div>
                     )}
                   </div>
-                </div>
-              </section>
+                </Reveal>
 
-              <section id="calendar" className="section">
-                <div className="section-head">
-                  <h2 className="section-title">Pick a day</h2>
-                  <span className="chip">Days with a dot have birthdays</span>
-                </div>
+                <Reveal as="section" id="calendar" className="section">
+                  <div className="section-head">
+                    <h2 className="section-title">Pick a day</h2>
+                    <span className="section-meta">Days with a dot have birthdays</span>
+                  </div>
 
-                <div ref={datePickerRef}>
-                  <DatePicker
-                    onDateSelect={handleDateSelect}
-                    selectedDate={selectedDate}
-                    contacts={contacts}
+                  <div ref={datePickerRef}>
+                    <DatePicker
+                      onDateSelect={handleDateSelect}
+                      selectedDate={selectedDate}
+                      contacts={contacts}
+                    />
+                  </div>
+                </Reveal>
+
+                <Reveal
+                  as="section"
+                  id="birthdays"
+                  className="section"
+                  aria-label="Birthdays on the selected date"
+                >
+                  <ContactList contacts={filteredContacts} selectedDate={selectedDate} />
+                </Reveal>
+              </>
+            )}
+
+            {contacts.length === 0 && (
+              <Reveal
+                as="section"
+                className="section getting-started"
+                aria-label="Getting started"
+              >
+                <div className="empty">
+                  <span className="empty__icon">
+                    <Cake aria-hidden="true" />
+                  </span>
+                  <h2 className="empty__title">No birthdays yet</h2>
+                  <p className="empty__text">
+                    Add the first one with a spreadsheet of names and dates.
+                  </p>
+                  <Button
+                    label="Add birthdays"
+                    href="#upload"
+                    className="btn btn--primary"
                   />
                 </div>
-              </section>
 
-              <section
-                id="birthdays"
-                className="section"
-                aria-label="Birthdays on the selected date"
-              >
-                <ContactList contacts={filteredContacts} selectedDate={selectedDate} />
-              </section>
-            </>
-          )}
-
-          {contacts.length === 0 && (
-            <section className="section" aria-label="Getting started">
-              <div className="empty">
-                <CakeSliceArt className="empty__art" />
-                <h2 className="empty__title">No birthdays yet</h2>
-                <p className="empty__text">
-                  Add the first one with a spreadsheet of names and dates.
-                </p>
-                <a href="#upload" className="btn btn--primary">
-                  Add birthday
-                </a>
-              </div>
-
-              <div className="plate mt-8">
-                <div className="plate__band" aria-hidden="true" />
-                <div className="plate__body">
-                  <h3 className="section-title">How it works</h3>
+                <div className="steps-panel" id="how-it-works">
+                  <h2 className="steps-panel__title">How it works</h2>
                   <ol className="steps">
                     {HOW_TO_STEPS.map((step, index) => (
                       <li key={step} className="step">
@@ -669,13 +820,12 @@ function App() {
                     ))}
                   </ol>
                 </div>
-              </div>
-            </section>
-          )}
+              </Reveal>
+            )}
+          </div>
         </main>
 
         <footer className="site-footer">
-          <div className="site-footer__band" aria-hidden="true" />
           <div className="site-footer__inner">
             <span className="site-footer__brand">Birthday Tracker</span>
             <p className="site-footer__text">
@@ -686,12 +836,15 @@ function App() {
       </div>
 
       {showNotificationBanner && notificationStatus && (
-        <div className={`toast ${notificationDenied ? 'toast--error' : 'toast--success'}`} role="status">
+        <div
+          className={`toast ${notificationDenied ? 'toast--error' : 'toast--success'}`}
+          role="status"
+        >
           <span className="toast__icon">
             {notificationDenied ? (
-              <BellOff className="h-5 w-5" aria-hidden="true" />
+              <BellOff aria-hidden="true" />
             ) : (
-              <Check className="h-5 w-5" aria-hidden="true" />
+              <Check aria-hidden="true" />
             )}
           </span>
           <p className="toast__text">
@@ -705,7 +858,7 @@ function App() {
             onClick={() => setShowNotificationBanner(false)}
             className="toast__close"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X aria-hidden="true" />
           </button>
         </div>
       )}

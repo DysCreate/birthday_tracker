@@ -10,6 +10,9 @@ export default defineConfig([
     'android/app/build',
     'android/app/src/main/assets/public',
     '.freebuff',
+    '.agents',
+    '.claude',
+    '.21st',
   ]),
   {
     files: ['**/*.{js,jsx}'],

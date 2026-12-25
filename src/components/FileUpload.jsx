@@ -1,6 +1,5 @@
 import { useState, useRef } from 'react';
 import { Check, FileSpreadsheet, Upload, X } from 'lucide-react';
-import { CakeDoodle } from './Doodles';
 
 const FileUpload = ({ onFileUpload }) => {
   const [isDragging, setIsDragging] = useState(false);
@@ -85,80 +84,72 @@ const FileUpload = ({ onFileUpload }) => {
   };
 
   return (
-    <div className="invite">
-      <span className="tape" aria-hidden="true" />
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label="Upload a spreadsheet of birthdays: drag and drop or press Enter to browse for an .xlsx, .xls or .csv file"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      onClick={openPicker}
+      onKeyDown={handleKeyDown}
+      className={`dropzone${isDragging ? ' is-dragging' : ''}${
+        !isDragging && fileName ? ' is-loaded' : ''
+      }`}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".xlsx,.xls,.csv"
+        onChange={handleFileSelect}
+        onClick={(e) => e.stopPropagation()}
+        hidden
+      />
 
-      <div className="invite__inner">
-        <div
-          role="button"
-          tabIndex={0}
-          aria-label="Upload a spreadsheet of birthdays: drag and drop or press Enter to browse for an .xlsx, .xls or .csv file"
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          onClick={openPicker}
-          onKeyDown={handleKeyDown}
-          className={`dropzone${isDragging ? ' is-dragging' : ''}${
-            !isDragging && fileName ? ' is-loaded' : ''
-          }`}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            onChange={handleFileSelect}
-            className="hidden"
-          />
+      {fileName ? (
+        <div className="dropzone__loaded">
+          <span className="dropzone__icon">
+            <FileSpreadsheet aria-hidden="true" />
+          </span>
 
-          {fileName ? (
-            <div className="flex flex-col items-center gap-3">
-              <div className="relative">
-                <FileSpreadsheet className="h-14 w-14" aria-hidden="true" />
-                <button
-                  type="button"
-                  aria-label={`Remove ${fileName} and clear all birthdays`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleClearFile();
-                  }}
-                  className="btn btn--primary btn--icon absolute -top-3 -right-5"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
+          <p className="dropzone__file">{fileName}</p>
+          <span className="dropzone__saved">
+            <Check aria-hidden="true" />
+            Saved on this device
+          </span>
 
-              <p className="dropzone__file">{fileName}</p>
-              <span className="chip chip--green">
-                <Check className="h-4 w-4" aria-hidden="true" />
-                Saved on this device
-              </span>
-            </div>
-          ) : (
-            <div>
-              <div className="dropzone__icon">
-                <CakeDoodle className="h-16 w-16" />
-                <Upload
-                  className="absolute -right-4 -bottom-1 h-5 w-5 text-[color:var(--text)]"
-                  aria-hidden="true"
-                />
-              </div>
-
-              <p className="dropzone__title">
-                {isDragging ? 'Drop it right here' : 'Drop your birthday list here'}
-              </p>
-              <p className="dropzone__hint">
-                Drag and drop, or choose a file. .xlsx, .xls or .csv, up to 10 MB.
-              </p>
-
-              <div className="dropzone__formats">
-                <span className="format-tag">.xlsx</span>
-                <span className="format-tag">.xls</span>
-                <span className="format-tag">.csv</span>
-              </div>
-            </div>
-          )}
+          <button
+            type="button"
+            aria-label={`Remove ${fileName} and clear all birthdays`}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleClearFile();
+            }}
+            className="icon-btn dropzone__clear"
+          >
+            <X aria-hidden="true" />
+          </button>
         </div>
-      </div>
+      ) : (
+        <div>
+          <span className="dropzone__icon">
+            <Upload aria-hidden="true" />
+          </span>
+
+          <p className="dropzone__title">
+            {isDragging ? 'Drop it right here' : 'Drop your birthday list here'}
+          </p>
+          <p className="dropzone__hint">
+            Drag and drop, or choose a file. .xlsx, .xls or .csv, up to 10 MB.
+          </p>
+
+          <div className="dropzone__formats">
+            <span className="format-tag">.xlsx</span>
+            <span className="format-tag">.xls</span>
+            <span className="format-tag">.csv</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

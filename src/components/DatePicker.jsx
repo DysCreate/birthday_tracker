@@ -92,7 +92,7 @@ const DatePicker = ({ onDateSelect, selectedDate, contacts = [] }) => {
       >
         <span className="cal__trigger-main">
           <span className="cal__icon">
-            <Calendar className="h-5 w-5" aria-hidden="true" />
+            <Calendar aria-hidden="true" />
           </span>
           <span className="min-w-0">
             <span className="cal__label">Birthdays on</span>
@@ -100,10 +100,8 @@ const DatePicker = ({ onDateSelect, selectedDate, contacts = [] }) => {
           </span>
         </span>
 
-        <span className="flex shrink-0 items-center gap-2">
-          <span className="hidden text-sm font-bold sm:block">
-            {isOpen ? 'Close' : 'Open'}
-          </span>
+        <span className="cal__trigger-side">
+          <span className="cal__trigger-text">{isOpen ? 'Close' : 'Open'}</span>
           <ChevronRight
             className={`cal__chevron${isOpen ? ' is-open' : ''}`}
             aria-hidden="true"
@@ -117,16 +115,14 @@ const DatePicker = ({ onDateSelect, selectedDate, contacts = [] }) => {
           aria-label="Choose a date to see birthdays"
           className="cal__pop"
         >
-          <div className="cal__pop-strip" aria-hidden="true" />
-
           <div className="cal__pop-head">
             <button
               type="button"
               onClick={handlePreviousMonth}
               aria-label="Previous month"
-              className="btn btn--icon btn--sm"
+              className="icon-btn"
             >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              <ChevronLeft aria-hidden="true" />
             </button>
 
             <h3 className="cal__month">
@@ -137,9 +133,9 @@ const DatePicker = ({ onDateSelect, selectedDate, contacts = [] }) => {
               type="button"
               onClick={handleNextMonth}
               aria-label="Next month"
-              className="btn btn--icon btn--sm"
+              className="icon-btn"
             >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <ChevronRight aria-hidden="true" />
             </button>
           </div>
 
@@ -170,7 +166,7 @@ const DatePicker = ({ onDateSelect, selectedDate, contacts = [] }) => {
                           weekday: 'long',
                           month: 'long',
                           day: 'numeric',
-                        })}${hasBirthday(date) ? ' — has a birthday' : ''}`
+                        })}${hasBirthday(date) ? ', has a birthday' : ''}`
                       : undefined
                   }
                   className="day-cell"
